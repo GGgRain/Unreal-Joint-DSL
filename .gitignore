@@ -1,0 +1,7 @@
+Binaries/
+Intermediate/
+Saved/
+__pycache__/
+*.pyc
+.vs/
+.idea/
