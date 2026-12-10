@@ -1,10 +1,91 @@
-# Joint DSL
+<div align="center">
+  <img src="Docs/Images/JointDSL.png" width="300" height="300" alt="Joint DSL Logo">
+</div>
+
+<div align="center">
+  <h1>Joint DSL</h1>
+  <h3>Write Joint graphs as text, and keep the assets in sync with the files.</h3>
+</div>
+
+<p align="center">
+  <a href="https://github.com/GGgRain/Unreal-Joint">
+    <img src="https://img.shields.io/badge/Powered%20by-Joint-00B2EE.svg" alt="Powered by Joint">
+  </a>
+  <a href="https://github.com/GGgRain/JointDslVSCode">
+    <img src="https://img.shields.io/badge/Editor-VS%20Code-007ACC.svg" alt="VS Code extension">
+  </a>
+  <a href="https://github.com/GGgRain/Unreal-Joint-DSL/stargazers">
+    <img src="https://img.shields.io/github/stars/GGgRain/Unreal-Joint-DSL?" alt="Badge showing the total of project stars">
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/github/license/GGgRain/Unreal-Joint-DSL?color=f85149" alt="Badge showing project license type">
+  </a>
+  <a href="https://discord.gg/DzNFax2aBS">
+    <img src="https://img.shields.io/discord/977755047557496882?logo=discord&logoColor=white" alt="Chat on Discord">
+  </a>
+</p>
+
+<p align="center">
+  <a href="#about">About</a> &#xa0; | &#xa0;
+  <a href="#requirements">Requirements</a> &#xa0; | &#xa0;
+  <a href="#editor-support">Editor support</a> &#xa0; | &#xa0;
+  <a href="#use">Use</a> &#xa0; | &#xa0;
+  <a href="#example">Example</a> &#xa0; | &#xa0;
+  <a href="#contents">Contents</a> &#xa0; | &#xa0;
+  <a href="#license">License</a>
+</p>
+
+---
+
+## About
 
 A scripting language (`.jdsl`) for [Joint](https://github.com/GGgRain/Unreal-Joint), as a plugin of its own. It plugs into Joint as a file format (`UJointDslFormat`): a Joint manager links to its `.jdsl` file, and Joint does the rest (applying, the sync in the editor, the `JointScript` commandlet, `joint_scripting` in Python).
 
 ```text
 JM_Greeting.jdsl  --(UJointDslFormat: compile)-->  joint-text document  --(Joint: apply)-->  JM_Greeting asset
 ```
+
+### One to one with Joint
+
+Joint DSL is Joint's own structure written as a language: nodes, the trees of fragments under them, pins and links, references
+to other nodes, sub graphs and the manager. It is designed so that every use of Joint and every shape of graph can be written in
+it, one to one:
+
+- **Layer 1, Joint's grammar**, writes any Joint graph with nothing left out. A graph exported to layer 1 applies back with no
+  change (checked on 32 showcase graphs).
+- **Layer 2, abbreviations**, make it short. A vocabulary file defines `object`s (a name that expands to a tree of fragments)
+  and `syntax` (the shape of a line or a value that becomes a call of an object). Whatever is written, the result is always a
+  layer 1 tree, so the two mix freely, and what an abbreviation doesn't cover is written in layer 1.
+- **The core knows no plugin.** The only class it knows is Joint's own (`JN_Foundation`). Dialogue is not built in: all of it
+  comes from the Joint Native vocabulary (`joint-native.jdsl`), written with the same `object` and `syntax` as any other.
+
+### An extension point for Joint-based plugins
+
+Because of that, Joint DSL is where any plugin or project built on Joint gets a DSL of its own. Write a vocabulary with the
+objects and line shapes your nodes need, and import it; no change to the compiler, and the editor support (checks, completion,
+hover, the graph view) works on it as it is.
+
+```text
+# my-quests.jdsl: a vocabulary of a quest plugin built on Joint
+# example: goal "Collect herbs" x 5
+object Objective(text: text, count: number = 1):
+  QF_Objective(Description=$text, RequiredCount=$count)
+
+syntax block Goal: "goal" text:text ["x" count:number]
+  = Objective(text, count)
+```
+
+```text
+joint /Game/Quests/JM_Herbs
+import "my-quests.jdsl"
+
+herbs = JN_Foundation()
+  goal "Collect herbs" x 5
+  goal "Return to the village"
+```
+
+Vocabularies are found next to the document, in the project's `JointScripts/_dsl/`, then in this plugin's. The design of
+`object`, `syntax` and vocabularies is in [Docs/JointDslGrammar.md](Docs/JointDslGrammar.md) (sections 2.2 to 2.4).
 
 ## Requirements
 
@@ -17,7 +98,11 @@ Its code is editor only. Its content is the example below, which a game cooks on
 
 ## Editor support
 
-[Joint DSL for VS Code](https://github.com/GGgRain/JointDslVSCode) (VS Code Marketplace: `GGgRain.joint-dsl`): problems while typing, go to definition, hints, completion, a graph view beside the text, and the engine commands (apply, link). It runs this plugin's compiler, so it always matches the version of the project.
+<p align="center">
+  <img src="Docs/Images/VSCode.png" alt="A Joint DSL script and its graph view in VS Code">
+</p>
+
+[Joint DSL for VS Code](https://github.com/GGgRain/JointDslVSCode) (the `.vsix` is on its [Releases](https://github.com/GGgRain/JointDslVSCode/releases) page): problems while typing, go to definition, hints, completion, a graph view beside the text, and the engine commands (apply, link). It runs this plugin's compiler, so it always matches the version of the project.
 
 ## Use
 
