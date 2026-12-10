@@ -17,6 +17,45 @@ JointDSL의 설계는 이 문서 하나다. 이전 판(0~2판)의 설계와 문�
 - **축약은 1단계를 바꾸지 않는다.** 축약이 맞지 않는 곳은 1단계로 쓰고, 둘은 자유롭게 섞인다. 축약에 예외 규칙을 덧붙이지 않는다.
 - **들여쓰기가 곧 부착이다.** 어떤 줄이 어디에 붙는지는 들여쓰기만 정한다.
 
+### 0.1 Joint와 일대일 대응
+
+JointDSL은 Joint의 하위 노드(fragment) 기반 구조, 즉 노드 아래의 하위 노드 트리, 핀과 링크, 다른 노드를 가리키는
+참조, 서브 그래프, 매니저를 그대로 언어로 옮긴 것이다. 가능한 모든 Joint의 용례와 그래프 형태를 일대일로 표현할 수 있도록
+설계했다.
+
+- 1단계만으로 어떤 Joint 그래프든 빠짐없이 쓴다(1.9절). 쇼케이스 32개를 1단계로 내보내 다시 적용하면 바뀌는 것이 없다.
+- 2단계는 쓰는 양만 줄인다. 무엇을 쓰든 결과는 1단계의 트리이므로, 축약이 표현력을 늘리거나 줄이지 않는다.
+- 그래서 DSL로 쓸 수 없는 Joint 그래프는 없고, DSL에서 나온 결과 중 Joint가 표현하지 못하는 것도 없다.
+
+### 0.2 Joint 기반 확장을 위한 확장점
+
+코어가 어떤 플러그인도 모르므로, JointDSL은 Joint 위에 만든 어떤 확장이든 자기 DSL을 들이는 확장점이 된다. 대화도
+JointNative 어휘(`joint-native.jdsl`)가 다른 어휘와 같은 `object`와 `syntax`로 정의한 것일 뿐이다(3.1절).
+
+- 플러그인이나 프로젝트는 자기 노드와 하위 노드에 맞는 `object`와 `syntax`를 어휘 파일에 정의하고 `import`한다(2.2~2.4절).
+- 컴파일러를 고치지 않는다. 편집기 지원(검사, 추천, hover, 그래프 뷰)은 컴파일러의 `language-info`와 `analyze`로 어휘를
+  받으므로, 새 어휘에도 그대로 동작한다.
+- 어휘가 맞지 않는 곳은 1단계로 쓰면 되므로, 어휘는 자주 쓰는 모양만 정의하면 된다.
+
+```text
+# my-quests.jdsl: Joint 위에 만든 퀘스트 플러그인의 어휘
+# example: goal "Collect herbs" x 5
+object Objective(text: text, count: number = 1):
+  QF_Objective(Description=$text, RequiredCount=$count)
+
+syntax block Goal: "goal" text:text ["x" count:number]
+  = Objective(text, count)
+```
+
+```text
+joint /Game/Quests/JM_Herbs
+import "my-quests.jdsl"
+
+herbs = JN_Foundation()
+  goal "Collect herbs" x 5
+  goal "Return to the village"
+```
+
 ## 1. Joint의 문법
 
 ### 1.1 Joint의 모델
